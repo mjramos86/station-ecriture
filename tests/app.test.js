@@ -34,8 +34,8 @@ const server = http.createServer((req, res) => {
   await page.goto(url);
   await page.waitForFunction(() => document.body.classList.contains('ready'));
 
-  await t('accueil : quatre modes proposés', async () => {
-    assert.strictEqual(await page.locator('.mode-card').count(), 4);
+  await t('accueil : cinq modes proposés', async () => {
+    assert.strictEqual(await page.locator('.mode-card').count(), 5);
   });
 
   await t('scénario : Entrée/Tab enchaînent les éléments, autocomplétion', async () => {

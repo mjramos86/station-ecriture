@@ -110,7 +110,7 @@
     },
     async newProject(modeId) {
       const m = NS.modes.get(modeId);
-      const title = await NS.ask('Nouveau projet – ' + m.name, 'Titre du projet :', '', { ok: 'Créer', placeholder: modeId === 'scenario' ? 'ex. : Le Dernier Café' : modeId === 'theatre' ? 'ex. : Les Cartons' : modeId === 'interactif' ? 'ex. : La Taverne du Col' : 'ex. : Les Heures claires' });
+      const title = await NS.ask('Nouveau projet – ' + m.name, 'Titre du projet :', '', { ok: 'Créer', placeholder: modeId === 'scenario' ? 'ex. : Le Dernier Café' : modeId === 'theatre' ? 'ex. : Les Cartons' : modeId === 'interactif' ? 'ex. : La Taverne du Col' : modeId === 'bd' ? 'ex. : Les Toits de Montréal' : 'ex. : Les Heures claires' });
       if (title == null) return;
       const p = P().create(modeId, title.trim() || 'Projet sans titre');
       P().refreshWords(p);
@@ -411,6 +411,12 @@
           h('p', null, 'Entrée crée l’élément suivant logique, Tab et Maj+Tab changent l’élément de la ligne en cours. Sur une ligne vide, Entrée revient à ', mode.id === 'scenario' ? 'l’action.' : 'la didascalie.'),
           h('table.keys', null, mode.elements.map((el, i) => k('Ctrl ' + (i + 1), el.label + (mode.enter[el.id] ? `  → Entrée : ${NS.modes.def(mode, mode.enter[el.id]).label}` : '')))),
           h('p.muted', null, mode.id === 'scenario' ? 'Tapez INT. ou EXT. en début de ligne : la ligne devient un en-tête de scène. Les noms de personnages, lieux, moments de la journée et transitions sont proposés automatiquement (Tab pour accepter).' : 'Tapez « Acte II » ou « Scène 3 » en début de ligne pour créer l’acte ou la scène. Les noms des personnages sont proposés automatiquement.'));
+      }
+      if (mode && mode.id === 'bd') {
+        extra.push(h('h3', null, '💥 Bande dessinée'),
+          h('p', null, 'Planches, cases et bulles sont numérotées automatiquement (les bulles repartent à 1 à chaque planche, comme l’attendent les lettreurs). Entrée enchaîne : planche → case → description → qui parle → bulle → qui parle… Sur une ligne vide, Entrée remonte d’un niveau : bulle vide → nouvelle case, case vide → nouvelle planche.'),
+          h('table.keys', null, mode.elements.map((el, i) => k('Ctrl ' + (i + 1), el.label))),
+          h('p.muted', null, 'Tapez « Page », « Planche » ou « Case » seul sur une ligne puis Entrée pour créer l’élément. « Double page » ou « spread » dans une planche compte deux pages. Qui parle : un nom, RÉCITATIF / CAPTION, SFX, avec (HC), (PENSÉE), (CHUCHOTÉ)… proposés automatiquement. ⚠ signale une bulle de plus de 25 mots, une case de plus de 4 bulles ou 50 mots, une planche de plus de 7 cases. Coller un script en texte (PAGE ONE / PANEL 1 / 1. TOM: …) le met en forme.'));
       }
       if (mode && mode.id === 'interactif') extra.push(h('h3', null, '🌳 Dialogues interactifs'), h('p', null, 'Double-clic sur le fond : nouveau nœud. Tirez le petit rond d’un choix vers un nœud pour les relier (ou dans le vide pour créer la suite). Suppr : supprimer le nœud sélectionné. N : nouveau nœud. Clic droit : définir le départ, marquer une fin, tester à partir d’ici.'));
       NS.modal({ title: 'Raccourcis et aide', wide: true, body: [h('table.keys', null, rows), ...extra], actions: [{ label: 'Fermer', primary: true }] });

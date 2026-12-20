@@ -33,7 +33,7 @@
       const mode = NS.modes.get(this.p.mode);
       this.tabsEl.innerHTML = '';
       TABS.forEach(t => {
-        const label = t.id === 'scenes' ? (this.curDoc() && this.curDoc().kind === 'graph' ? 'Nœuds' : mode.id === 'roman' ? 'Titres' : 'Scènes') : t.label;
+        const label = t.id === 'scenes' ? (this.curDoc() && this.curDoc().kind === 'graph' ? 'Nœuds' : mode.id === 'roman' ? 'Titres' : mode.id === 'bd' ? 'Planches' : 'Scènes') : t.label;
         this.tabsEl.append(h('button.nav-tab' + (this.tab === t.id ? '.on' : ''), { role: 'tab', 'aria-selected': String(this.tab === t.id), onclick: () => this.setTab(t.id) }, h('span', null, t.icon), ' ', label));
       });
       const st = this.body.scrollTop;
@@ -214,7 +214,7 @@
         const items = mode.outline(NS.editor.blocks());
         const shown = items.filter(x => !q || NS.norm(x.label).includes(q));
         if (!items.length) {
-          list.append(h('p.muted.pad', null, mode.id === 'scenario' ? 'Aucun en-tête de scène. Commencez une ligne par INT. ou EXT., ou utilisez Ctrl+1.' : mode.id === 'theatre' ? 'Aucun acte ni scène. Tapez « Acte I » ou « Scène 1 », ou utilisez Ctrl+1 / Ctrl+2.' : 'Aucun titre dans ce document. Utilisez les styles Titre de chapitre / Sous-titre (Ctrl+2…4) pour structurer.'));
+          list.append(h('p.muted.pad', null, mode.id === 'bd' ? 'Aucune planche. Utilisez Ctrl+1 ou tapez « Planche » puis Entrée.' : mode.id === 'scenario' ? 'Aucun en-tête de scène. Commencez une ligne par INT. ou EXT., ou utilisez Ctrl+1.' : mode.id === 'theatre' ? 'Aucun acte ni scène. Tapez « Acte I » ou « Scène 1 », ou utilisez Ctrl+1 / Ctrl+2.' : 'Aucun titre dans ce document. Utilisez les styles Titre de chapitre / Sous-titre (Ctrl+2…4) pour structurer.'));
         }
         shown.forEach(x => {
           const row = h('div.ol-row.l' + x.level + (x.muted ? '.muted' : ''), { onclick: () => NS.editor.goTo(x.el), title: x.label },
@@ -227,6 +227,7 @@
         });
         const add = (label, cls, text) => h('button.btn.sm', { onclick: () => this.appendBlock(cls, text) }, label);
         if (mode.id === 'scenario') list.append(h('div.nav-head', null, add('＋ Scène', 'sc-scene', 'INT. ')));
+        if (mode.id === 'bd') list.append(h('div.nav-head', null, add('＋ Planche', 'bd-page', ''), add('＋ Case', 'bd-panel', '')));
         if (mode.id === 'theatre') list.append(h('div.nav-head', null, add('＋ Acte', 'th-acte', 'Acte ' + romanNum(items.filter(i => i.level === 1).length + 1)), add('＋ Scène', 'th-scene', 'Scène ' + (countAfterLastAct(items) + 1))));
         // annotations
         const annos = NS.$$('.anno', NS.editor.ed);
@@ -323,7 +324,14 @@
         h('input.text', { value: p.title, oninput: (e) => { p.title = e.target.value; this.changed(); NS.app.refreshTitle(); } }),
         h('label.field-label', null, 'Auteur·e'),
         h('input.text', { value: m.author || '', oninput: (e) => { m.author = e.target.value; this.changed(); } }),
-        p.mode === 'scenario' ? [h('label.field-label', null, 'Contact (page de titre)'), h('textarea.text', { rows: 2, value: m.contact || '', oninput: (e) => { m.contact = e.target.value; this.changed(); } })] : null,
+        p.mode === 'bd' ? [
+          h('label.field-label', null, 'Description (page de titre)'),
+          h('input.text', { value: m.bdFormat || '', placeholder: 'ex. : Script de 22 planches · 2ᵉ version', oninput: (e) => { m.bdFormat = e.target.value; this.changed(); } }),
+          h('div.form-grid', null,
+            h('label', null, 'Planches visées', h('input.text', { type: 'number', min: 0, step: 1, value: m.bdPages || '', placeholder: '22', oninput: (e) => { m.bdPages = +e.target.value || 0; this.changed(); NS.editor.status(); } })),
+            h('label', null, 'Libellés', h('select.text', { onchange: (e) => { m.bdLang = e.target.value; this.changed(); NS.editor.decorate(); NS.bus.emit('outline'); NS.editor.buildToolbar(); } },
+              h('option', { value: 'fr', selected: (m.bdLang || 'fr') === 'fr' }, 'PLANCHE 1 · CASE 2'), h('option', { value: 'en', selected: m.bdLang === 'en' }, 'PAGE ONE · PANEL TWO'))))] : null,
+        p.mode === 'scenario' || p.mode === 'bd' ? [h('label.field-label', null, 'Contact (page de titre)'), h('textarea.text', { rows: 2, value: m.contact || '', oninput: (e) => { m.contact = e.target.value; this.changed(); } })] : null,
         h('label.field-label', null, 'Logline / pitch'),
         h('textarea.text', { rows: 3, value: m.logline || '', placeholder: 'Quand X, Y doit Z, sinon…', oninput: (e) => { m.logline = e.target.value; this.changed(); } }),
         h('div.form-grid', null,
