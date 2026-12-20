@@ -81,11 +81,12 @@
       saveIndex();
     },
 
-    /** importer un projet (sauvegarde JSON) : nouvel identifiant pour ne rien écraser */
-    async importJSON(obj) {
+    /** importer un projet (sauvegarde JSON) : nouvel identifiant pour ne rien écraser
+        (opts.keepId : garder l'identifiant, remplace la copie locale — chargement depuis Google Drive) */
+    async importJSON(obj, opts) {
       if (!obj || !obj.items || !obj.root || !obj.mode) throw new Error('Ce fichier n’est pas une sauvegarde de Station d’écriture.');
       const p = JSON.parse(JSON.stringify(obj));
-      p.id = uid();
+      if (!(opts && opts.keepId && p.id)) { p.id = uid(); if (p.meta) delete p.meta.drive; }
       p.title = p.title || 'Projet importé';
       p.snapshots = p.snapshots || {}; p.bible = p.bible || []; p.meta = p.meta || {};
       await this.persist(p);

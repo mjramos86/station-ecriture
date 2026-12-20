@@ -35,6 +35,7 @@
       </div>
       <span class="spacer"></span>
       <button class="btn sm search-btn" id="btn-palette" title="Aller à… (Ctrl+K)"><span>🔎</span><span class="lbl">Aller à…</span><kbd>Ctrl K</kbd></button>
+      <button class="ico" id="btn-drive" title="Google Drive : enregistrer / ouvrir" aria-label="Google Drive">☁</button>
       <button class="ico" id="btn-export" title="Exporter (Ctrl+Maj+E)" aria-label="Exporter">⇩</button>
       <button class="ico" id="btn-zen" title="Mode zen (Ctrl+Maj+F)" aria-label="Mode zen">🧘</button>
       <button class="ico" id="btn-widgets" title="Widgets (Ctrl+.)" aria-label="Afficher ou masquer les widgets">🍅</button>
@@ -72,6 +73,7 @@
       <span id="st-est"></span>
       <span class="spacer"></span>
       <span id="music-slot"></span>
+      <button id="drive-state" class="drive-state" hidden></button>
       <span id="st-total"></span>
       <span id="st-today" title="Mots écrits aujourd’hui / objectif quotidien"></span>
     </footer>
@@ -94,6 +96,7 @@
   <script src="js/widgets.js"></script>
   <script src="js/exporter.js"></script>
   <script src="js/palette.js"></script>
+  <script src="js/drive.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

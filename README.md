@@ -1,6 +1,6 @@
 # Station d’écriture
 
-Un atelier d’écriture complet qui tourne entièrement dans le navigateur. Pas d’étape de build, pas de compte, rien n’est envoyé sur un serveur.
+Un atelier d’écriture complet qui tourne entièrement dans le navigateur. Pas d’étape de build, pas de compte, rien n’est envoyé sur un serveur (sauf, si vous le voulez, dans votre propre Google Drive).
 
 Quatre modes, chacun avec ses outils :
 
@@ -32,11 +32,35 @@ Quatre modes, chacun avec ses outils :
 - Rechercher / remplacer dans le document ou dans tout le projet, avec un instantané automatique avant un remplacement global.
 - Annotations sur un passage (Ctrl+Alt+M), jamais exportées.
 - Thèmes Nuit, Encre, Forêt, Papier, Sépia, plusieurs fonds ou une image à vous, couleur d’accent, police, taille, interligne et largeur de la page.
-- Sauvegarde automatique dans le navigateur (IndexedDB), et un rappel d’exporter une sauvegarde de temps en temps.
+- Sauvegarde automatique dans le navigateur (IndexedDB), un rappel d’exporter une sauvegarde de temps en temps, et enregistrement dans un dossier **Google Drive** (voir plus bas).
 
 ## Exports et imports
 
 PDF (via l’impression, mise en page manuscrit ou scénario), page web, Word (.doc), Fountain, Markdown, texte brut, et **sauvegarde complète .json**, réimportable. L’import accepte une sauvegarde .json, un fichier .fountain (qui devient un projet scénario), ou un fichier .txt / .md / .html (qui devient un document).
+
+## Google Drive
+
+Le bouton **☁ Google Drive** (accueil, barre du haut, menu ⋯, préférences) connecte un compte Google et un dossier Drive :
+
+- **Se connecter avec Google** : à la première connexion, l’application crée un dossier « Station d’écriture » dans votre Drive (on peut en créer un autre, ou en choisir un existant si une clé d’API est configurée).
+- **☁ Enregistrer sur Drive** : le projet ouvert est enregistré dans le dossier sous forme de sauvegarde complète (`titre.station.json`). Un nouvel enregistrement met à jour le même fichier. On peut aussi enregistrer depuis le menu ⋯ d’un projet de l’accueil.
+- **Envoi automatique** (activé par défaut, désactivable) : une fois un projet enregistré sur Drive, ses modifications y sont envoyées 15 secondes après la dernière frappe. La barre d’état indique l’heure du dernier envoi (☁ 14:32) ; un clic ouvre la fenêtre Drive.
+- **Ouvrir** : la liste des projets du dossier ; un projet ouvert depuis Drive reste lié à son fichier (idéal pour passer d’un ordinateur à l’autre). S’il existe déjà dans ce navigateur, on choisit de le remplacer ou de l’ouvrir comme copie.
+- **Conflits** : si le fichier a été modifié sur Drive depuis un autre appareil, l’envoi automatique s’arrête (☁ Conflit) et un enregistrement manuel demande confirmation avant d’écraser.
+
+Rien ne passe par un serveur : le navigateur parle directement à Google (Google Identity Services + API Drive v3). La portée demandée est `drive.file` : l’application ne voit que les fichiers qu’elle a créés ou que vous lui avez montrés avec le sélecteur Google, jamais le reste de votre Drive. La session Google dure une heure ; ensuite, la barre d’état affiche « ☁ Reconnecter ».
+
+### Configurer la connexion (une seule fois)
+
+Google exige un **identifiant client OAuth** propre au site :
+
+1. Sur [console.cloud.google.com](https://console.cloud.google.com/), créez un projet et activez **Google Drive API** (et **Google Picker API** si vous voulez pouvoir choisir un dossier ou un fichier existant).
+2. **Écran de consentement OAuth** : type « Externe », ajoutez la portée `.../auth/drive.file`, et vos adresses comme utilisateurs test (ou publiez l’application ; `drive.file` ne demande pas de vérification par Google).
+3. **Identifiants → Créer des identifiants → ID client OAuth → Application Web**, avec comme **origine JavaScript autorisée** l’adresse du site (ex. `https://votre-nom.github.io` et `http://localhost:8000`).
+4. Collez l’ID client dans la fenêtre Google Drive (Configuration…). Pour que les visiteurs n’aient rien à saisir, renseignez plutôt `DEFAULT_CLIENT_ID` en haut de `js/drive.js`.
+5. Facultatif : une **clé d’API** (Identifiants → Clé API, restreinte à Google Picker API et à votre site) active les boutons « Choisir un dossier existant… » et « Parcourir Drive… » (`DEFAULT_API_KEY` dans `js/drive.js`, ou dans la fenêtre).
+
+La connexion ne fonctionne pas depuis `file://` : servez le site en http(s).
 
 ## Raccourcis
 
@@ -63,7 +87,8 @@ GitHub Pages : **Settings → Pages → Deploy from a branch**, branche par déf
 | `js/nav.js` | Panneau Plan / Scènes / Fiches / Infos et tableau de liège. |
 | `js/fountain.js`, `js/exporter.js` | Format Fountain, exports, impression, imports. |
 | `js/find.js`, `js/palette.js` | Rechercher / remplacer, palette de commandes. |
+| `js/drive.js` | Google Drive : connexion, dossier, enregistrement, envoi automatique, chargement, conflits. |
 | `js/widgets.js`, `js/music.js`, `js/audio.js` | Widgets, lecteur de musique et ambiances (inspirés de *solitaire n’ chill*). |
 | `js/app.js`, `js/settings.js`, `js/util.js` | Application, préférences et statistiques, utilitaires. |
 
-Tests : `node tests/logic.test.js` (sans dépendance) et `node tests/app.test.js` (de bout en bout dans Chromium, nécessite `npm i playwright`).
+Tests : `node tests/logic.test.js` (sans dépendance) `node tests/app.test.js` et `node tests/drive.test.js` (de bout en bout dans Chromium avec un faux Google, nécessitent `npm i playwright`).

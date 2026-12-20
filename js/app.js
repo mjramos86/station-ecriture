@@ -42,6 +42,8 @@
       NS.bus.on('status', (s) => this.renderStatus(s));
       NS.bus.on('element', (label) => { $('#st-el').textContent = label || ''; });
       NS.bus.on('words', () => this.renderStatus());
+      NS.bus.on('drive', () => this.renderDrive());
+      $('#drive-state').addEventListener('click', () => NS.drive.dialog());
       this.bindTopbar();
       this.bindKeys();
       document.addEventListener('pointerdown', () => NS.audio.resumeSaved(), { once: true });
@@ -87,6 +89,7 @@
         h('header.home-head', null,
           h('div.brand', null, h('span.brand-ico', null, '✒'), h('span.brand-name', null, 'Station ', h('em', null, 'd’écriture'))),
           h('span.spacer'),
+          h('button.btn', { onclick: () => NS.drive.dialog(), title: 'Enregistrer et charger des projets dans un dossier Google Drive' }, '☁ Google Drive'),
           h('button.btn', { onclick: () => this.importDialog() }, '⇪ Importer'),
           h('button.ico', { title: 'Préférences', onclick: () => this.settingsDialog() }, '⚙')),
         h('section.home-new', null,
@@ -120,6 +123,7 @@
         { label: 'Renommer', icon: '✎', run: async () => { const v = await NS.ask('Renommer', null, r.title); if (v == null) return; const p = await P().load(r.id); p.title = v.trim() || p.title; await P().persist(p); this.showHome(); } },
         { label: 'Dupliquer', icon: '⧉', run: async () => { const p = await P().load(r.id); p.title += ' (copie)'; await P().importJSON(p); this.showHome(); } },
         { label: 'Télécharger une sauvegarde', icon: '💾', run: async () => { const p = await P().load(r.id); NS.download(NS.slug(p.title) + '-' + NS.today() + '.station.json', JSON.stringify(p), 'application/json'); } },
+        { label: 'Enregistrer sur Google Drive', icon: '☁', run: async () => { const p = await P().load(r.id); await NS.drive.quickSave(p); this.showHome(); } },
         '-',
         { label: 'Supprimer', icon: '🗑', danger: true, run: async () => { if (await NS.confirm('Supprimer le projet ?', `« ${r.title} » sera supprimé de ce navigateur. Cette action est définitive.`, 'Supprimer')) { await P().remove(r.id); this.showHome(); } } },
       ]);
@@ -148,8 +152,9 @@
       const first = p.open && p.items[p.open] ? p.open : P().flatDocs(p)[0];
       this.openDoc(first, true);
       NS.bus.emit('project', p);
+      this.renderDrive();
       // rappel de sauvegarde
-      const lb = p.meta.lastBackup || p.created;
+      const lb = Math.max(p.meta.lastBackup || 0, (p.meta.drive && p.meta.drive.at) || 0) || p.created;
       if (P().totalWords(p) > 2000 && Date.now() - lb > 7 * 86400000) setTimeout(() => NS.toast('💾 Pensez à exporter une sauvegarde de ce projet (Exporter → Sauvegarde complète).', 6000), 1500);
     },
     openDoc(id, force) {
@@ -218,12 +223,13 @@
 
     /* ---------- sauvegarde ---------- */
     flush() { if (this.project && NS.editor.doc && NS.editor.doc.kind === 'text' && this.view === 'doc') NS.editor.commit(); },
-    saveSoon() { this.el.save.textContent = '● Modifications…'; this.el.save.className = 'pending'; this.persistSoon(); },
+    saveSoon() { this.el.save.textContent = '● Modifications…'; this.el.save.className = 'pending'; this._driveDirty = true; this.persistSoon(); },
     async persist() {
       if (!this.project) return;
       this.flush();
       try {
         await P().persist(this.project);
+        if (this._driveDirty) { this._driveDirty = false; NS.drive.autoSave(this.project); }
         this.el.save.textContent = '✓ Enregistré'; this.el.save.className = 'ok';
         this.el.save.title = 'Enregistré dans ce navigateur à ' + new Date().toLocaleTimeString('fr-CA');
       } catch (e) {
@@ -231,6 +237,14 @@
         this.el.save.title = 'Le stockage du navigateur a refusé l’enregistrement (espace plein ?). Exportez une sauvegarde !';
         NS.toast('⚠ Impossible d’enregistrer : exportez une sauvegarde.', 6000);
       }
+    },
+
+    renderDrive() {
+      const el = $('#drive-state');
+      const s = this.project && NS.drive.status(this.project);
+      el.hidden = !s;
+      if (!s) return;
+      el.textContent = s.text; el.className = 'drive-state ' + s.cls; el.title = s.title;
     },
 
     /* ---------- barre d'état ---------- */
@@ -281,6 +295,7 @@
       $('#btn-widgets').addEventListener('click', () => this.togglePanel('widgets'));
       $('#btn-palette').addEventListener('click', () => NS.palette.open());
       $('#btn-export').addEventListener('click', () => NS.exporter.dialog(this.project));
+      $('#btn-drive').addEventListener('click', () => NS.drive.dialog());
       $('#btn-zen').addEventListener('click', () => this.setZen(!document.body.classList.contains('zen')));
       $('#btn-settings').addEventListener('click', () => this.settingsDialog());
       $('#btn-help').addEventListener('click', () => this.helpDialog());
@@ -302,6 +317,8 @@
         { label: 'Exporter…', icon: '⇩', hint: 'Ctrl+Maj+E', run: () => NS.exporter.dialog(this.project) },
         { label: 'Télécharger une sauvegarde (.json)', icon: '💾', run: () => NS.exporter.backup(this.project) },
         { label: 'Importer un fichier…', icon: '⇪', run: () => this.importDialog() },
+        { label: 'Enregistrer sur Google Drive', icon: '☁', run: () => NS.drive.quickSave(this.project) },
+        { label: 'Google Drive (ouvrir, dossier, compte)…', icon: '☁', run: () => NS.drive.dialog() },
         { label: 'Prendre un instantané du document', icon: '📸', run: () => { if (!this.project.open) return; this.flush(); P().snapshot(this.project, this.project.open, ''); this.saveSoon(); NS.toast('Instantané enregistré.'); if (NS.nav.tab === 'infos') NS.nav.render(); } },
         { label: 'Mode zen', icon: '🧘', hint: 'Ctrl+Maj+F', run: () => this.setZen(true) },
         tog('typewriter', 'Défilement machine à écrire'),
@@ -374,7 +391,8 @@
         check('editor.keySounds', 'Sons de machine à écrire'),
         row('Volume des sons', range('sound.volume', 0, 1, 0.05, v => Math.round(v * 100) + ' %')),
         h('h3', null, 'Données'),
-        h('p.muted.small', null, 'Tout est stocké dans ce navigateur (IndexedDB). Effacer les données du site supprime vos projets : exportez des sauvegardes.'),
+        h('p.muted.small', null, 'Tout est stocké dans ce navigateur (IndexedDB). Effacer les données du site supprime vos projets : exportez des sauvegardes, ou enregistrez-les sur Google Drive.'),
+        h('div.row', null, h('button.btn', { onclick: () => { m.close(); NS.drive.dialog(); } }, '☁ Google Drive…'), h('button.btn', { onclick: () => { m.close(); NS.drive.dialog({ setup: true }); } }, 'Configurer la connexion Google…')),
         h('div.row', null, h('button.btn.danger', { onclick: () => NS.confirm('Réinitialiser les préférences ?', 'Thème, page, widgets… reviennent aux valeurs d’origine. Vos projets ne sont pas touchés.', 'Réinitialiser').then(ok => { if (ok) { s.reset(); m.close(); } }) }, 'Réinitialiser les préférences')));
       const m = NS.modal({ title: 'Préférences', body, wide: true, actions: [{ label: 'Fermer', primary: true }] });
     },
