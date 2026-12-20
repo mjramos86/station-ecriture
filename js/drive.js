@@ -9,8 +9,8 @@
 
   /* Identifiant client OAuth du site publié (facultatif) : s'il est rempli ici, les visiteurs
      n'ont rien à configurer. Sinon chacun peut saisir le sien dans la fenêtre Google Drive. */
-  const DEFAULT_CLIENT_ID = '';
-  const DEFAULT_API_KEY = ''; // facultatif : active le sélecteur Google (choisir un dossier ou un fichier existant)
+  const DEFAULT_CLIENT_ID = '24269249796-id76mu1id8utfmmed32ga030si0dtcpg.apps.googleusercontent.com';
+  const DEFAULT_API_KEY = 'AIzaSyBrh349JQloR_dbpGbg5sG3NnltjrHqFcU'; // facultatif : active le sélecteur Google (choisir un dossier ou un fichier existant)
 
   const SCOPE = 'https://www.googleapis.com/auth/drive.file';
   const API = 'https://www.googleapis.com/drive/v3';

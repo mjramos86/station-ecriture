@@ -93,12 +93,11 @@ const GIS = `window.google = window.google || {}; google.accounts = { oauth2: {
   await page.goto(url);
   await page.waitForFunction(() => document.body.classList.contains('ready'));
 
-  await t('sans identifiant client : la fenêtre explique la configuration', async () => {
+  await t('identifiant client intégré au site : connexion proposée sans configuration', async () => {
     await page.click('text=☁ Google Drive');
-    await page.waitForSelector('.drive-setup');
-    await page.fill('.drive-setup input >> nth=0', '123456789012-abc.apps.googleusercontent.com');
-    await page.click('text=Enregistrer la configuration');
     await page.waitForSelector('text=Se connecter avec Google');
+    assert.strictEqual(await page.locator('.drive-setup').count(), 0);
+    assert.ok(await page.evaluate(() => SE.drive.configured));
   });
 
   await t('connexion : compte affiché, dossier « Station d’écriture » créé', async () => {
