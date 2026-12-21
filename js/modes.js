@@ -64,7 +64,7 @@
       tab: { action: 'character', character: 'transition', transition: 'scene', scene: 'action', dialogue: 'paren', paren: 'dialogue', shot: 'action', center: 'action', note: 'action' },
       shiftTab: { character: 'action', transition: 'character', scene: 'transition', action: 'scene', paren: 'dialogue', dialogue: 'character', shot: 'scene', center: 'action', note: 'action' },
       emptyEnter: { character: 'action', dialogue: 'action', paren: 'action', transition: 'action', shot: 'action' },
-      characterEl: 'character', sceneEl: 'scene',
+      characterEl: 'character', sceneEl: 'scene', charCls: 'sc-char', lineCls: ['sc-dial'],
       /** conversions automatiques selon ce qu'on tape */
       smart(el, text) {
         if ((el === 'action' || el === 'shot') && /^(INT|EXT|INT\.?\s*\/\s*EXT|EXT\.?\s*\/\s*INT|I\/E|EST)[.\s]/i.test(text)) return 'scene';
@@ -119,7 +119,7 @@
       tab: { character: 'dida', dida: 'character', replique: 'dida', acte: 'scene', scene: 'cast', cast: 'dida', chant: 'replique', note: 'dida' },
       shiftTab: { dida: 'replique', character: 'replique', replique: 'character', scene: 'acte', cast: 'scene', acte: 'dida', chant: 'replique', note: 'dida' },
       emptyEnter: { character: 'dida', replique: 'dida', chant: 'replique' },
-      characterEl: 'character', sceneEl: 'scene',
+      characterEl: 'character', sceneEl: 'scene', charCls: 'th-char', lineCls: ['th-rep', 'th-vers'],
       smart(el, text) {
         if (el !== 'acte' && /^ACTE\s+([IVXLC]+|\d+|premier|[a-zé]+ième)\b/i.test(text)) return 'acte';
         if (el !== 'scene' && el !== 'replique' && /^SC[ÈE]NE\s+([IVXLC]+|\d+|premi[eè]re|[a-zé]+ième)\b/i.test(text)) return 'scene';

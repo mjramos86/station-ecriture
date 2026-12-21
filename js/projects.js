@@ -30,7 +30,7 @@
       synopsis: spec.synopsis || '', notes: spec.notes || '', status: spec.status || '', words: 0,
     };
     if (it.kind === 'graph' && !it.graph) it.graph = NS.graph ? NS.graph.empty() : { nodes: [], vars: [], start: null };
-    if (it.kind === 'text' && !it.content) it.content = mode.id === 'scenario' ? '<p class="sc-scene"><br></p>' : mode.id === 'theatre' ? '<p class="th-dida"><br></p>' : '<p><br></p>';
+    if (it.kind === 'text' && !it.content) it.content = mode.id === 'scenario' ? '<p class="sc-scene"><br></p>' : mode.id === 'theatre' ? '<p class="th-dida"><br></p>' : mode.id === 'bd' ? '<p class="bd-page"><br></p>' : '<p><br></p>';
     items[id] = it;
     (spec.children || []).forEach(c => it.children.push(newItem(c, mode, items)));
     return id;

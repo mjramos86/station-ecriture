@@ -52,7 +52,7 @@
         }
       });
       this.saveSoon = NS.debounce(() => this.commit(), 600);
-      this.outlineSoon = NS.debounce(() => NS.bus.emit('outline'), 400);
+      this.outlineSoon = NS.debounce(() => { this.decorate(); NS.bus.emit('outline'); }, 400);
       NS.bus.on('settings', (p) => { if (p === '*' || p.startsWith('editor')) this.applyLook(); });
       this.applyLook();
     },
@@ -73,9 +73,12 @@
       this.lastWords = NS.countWords(this.ed.innerText);
       this.markEmpty();
       this.refreshCharacters();
+      this.decorate();
       NS.bus.emit('outline');
       this.status();
     },
+    /** numérotation calculée par le mode (BD : planches, cases, bulles) */
+    decorate() { if (this.mode && this.mode.decorate && this.doc) this.mode.decorate(this.blocks(), this.project); },
     /** écrit le contenu courant dans le document et met à jour les compteurs */
     commit() {
       if (!this.doc || !this.ed.isConnected || this.ed.closest('[hidden]')) return;
@@ -263,7 +266,11 @@
       if (!text.trim() && this.mode.emptyEnter && this.mode.emptyEnter[el]) { this.setElement(this.mode.emptyEnter[el]); return; }
       if (this.mode.smartOnEnter) {
         const s = this.mode.smartOnEnter(el, text);
-        if (s) { block.className = NS.modes.def(this.mode, s).cls; el = s; }
+        if (s) {
+          const r = typeof s === 'string' ? { el: s } : s;
+          block.className = NS.modes.def(this.mode, r.el).cls; el = r.el;
+          if (r.text != null && r.text !== text) { block.textContent = r.text; if (!r.text) block.innerHTML = '<br>'; this.caretTo(block, true); }
+        }
       }
       const end = this.atEnd(block);
       document.execCommand('insertParagraph');
@@ -386,15 +393,15 @@
           NS.projects.flatDocs(this.project).forEach(id => {
             const it = this.project.items[id];
             if (it === this.doc || it.kind !== 'text') return;
-            const re = this.mode.id === 'scenario' ? /<p class="sc-char[^"]*">(.*?)<\/p>/g : /<p class="th-char[^"]*">(.*?)<\/p>/g;
-            let m; while ((m = re.exec(it.content || ''))) names.add(NS.modes.cleanName(m[1].replace(/<[^>]+>/g, '')));
+            const re = new RegExp(`<p class="${this.mode.charCls}[^"]*"[^>]*>(.*?)<\\/p>`, 'g');
+            let m; while ((m = re.exec(it.content || ''))) { const n = NS.modes.cleanName(m[1].replace(/<[^>]+>/g, '')); if (!this.mode.isPerson || this.mode.isPerson(n)) names.add(n); }
           });
         }
       }
       names.delete('');
       // au théâtre, on garde la graphie des fiches (« Hélène ») ; en scénario, les majuscules
       const display = {};
-      if (this.project && this.mode && this.mode.id === 'theatre') this.project.bible.filter(b => b.kind === 'personnage' && b.name).forEach(b => { display[NS.modes.cleanName(b.name)] = b.name.trim(); });
+      if (this.project && this.mode && (this.mode.id === 'theatre' || this.mode.id === 'bd')) this.project.bible.filter(b => b.kind === 'personnage' && b.name).forEach(b => { display[NS.modes.cleanName(b.name)] = b.name.trim(); });
       this.characters = Array.from(names).sort((a, b) => a.localeCompare(b, 'fr')).map(n => display[n] || n);
     },
     sceneLocations() {
@@ -412,7 +419,10 @@
       const text = b.textContent.replace(/\u00A0/g, ' ');
       const q = NS.norm(text.trim());
       let items = [], apply = null;
-      if (el === this.mode.characterEl) {
+      const custom = this.mode.complete && this.mode.complete(el, text, this);
+      if (custom) {
+        items = custom; apply = (v) => v;
+      } else if (this.mode.complete && el === this.mode.characterEl) { this.closeAC(); return; } else if (el === this.mode.characterEl) {
         if (!this.characters || !q) { this.closeAC(); return; }
         items = this.characters.filter(n => NS.norm(n).startsWith(q) && NS.norm(n) !== q).slice(0, 8);
         apply = (v) => v;
@@ -559,6 +569,11 @@
         this.specialMenu(r.left, r.bottom + 4);
       });
       bar.append(group(special, btn('💬', 'Annoter la sélection (Ctrl+Alt+M)', () => this.annotate()), btn('⌫', 'Effacer la mise en forme', cmd('removeFormat')), btn('🔍', 'Rechercher / remplacer (Ctrl+F)', () => NS.find.open())));
+      if (m.id === 'bd' && this.project) {
+        const meta = this.project.meta;
+        bar.append(sep(), h('select.tb-select', { title: 'Libellés des planches et des cases', onchange: (e) => { meta.bdLang = e.target.value; this.decorate(); NS.bus.emit('outline'); this.saveSoon(); NS.bus.emit('doc-change', this.doc); } },
+          h('option', { value: 'fr', selected: (meta.bdLang || 'fr') === 'fr' }, 'Planche / case'), h('option', { value: 'en', selected: meta.bdLang === 'en' }, 'Page / panel')));
+      }
       if (m.id === 'scenario') {
         bar.append(sep(), h('label.tb-check', { title: 'Numéroter les scènes' }, h('input', { type: 'checkbox', checked: S().sceneNumbers, onchange: (e) => NS.settings.set('editor.sceneNumbers', e.target.checked) }), '№ scènes'));
       }
@@ -621,6 +636,8 @@
     },
     /** estimation du nombre de pages (scénario : 1 page ≈ 1 minute) */
     estimate(blocks, modeId) {
+      const md = NS.modes.get(modeId);
+      if (md.id === modeId && md.estimate) return md.estimate(blocks);
       const words = NS.countWords(blocks.map(b => b.textContent).join(' '));
       if (modeId === 'scenario') {
         let lines = 0;
@@ -642,14 +659,14 @@
     },
     /** répliques et mots par personnage (scénario / théâtre) */
     castStats(blocks) {
-      const charCls = this.mode.id === 'scenario' ? 'sc-char' : 'th-char';
-      const lineCls = this.mode.id === 'scenario' ? ['sc-dial'] : ['th-rep', 'th-vers'];
+      const charCls = this.mode.charCls;
+      const lineCls = this.mode.lineCls;
       const out = {};
       let cur = null;
       blocks.forEach(b => {
         if (b.classList.contains(charCls)) { cur = NS.modes.cleanName(b.textContent); if (cur) { out[cur] = out[cur] || { lines: 0, words: 0 }; out[cur].lines++; } }
         else if (cur && lineCls.some(c => b.classList.contains(c))) out[cur].words += NS.countWords(b.textContent);
-        else if (!b.classList.contains('sc-paren') && !b.classList.contains('th-dida')) cur = null;
+        else if (!b.classList.contains('sc-paren') && !b.classList.contains('th-dida') && !lineCls.some(c => b.classList.contains(c))) cur = null;
       });
       return Object.entries(out).sort((a, b) => b[1].words - a[1].words);
     },

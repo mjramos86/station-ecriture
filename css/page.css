@@ -99,6 +99,33 @@ body.ctrl-held .tb-el kbd { display: inline; }
 #ed .th-note { font-family: var(--font); font-size: .85em; background: rgba(120, 200, 140, .14); border-left: 3px solid rgba(120, 200, 140, .7); padding: 4px 8px; border-radius: 4px; margin: .6em 0 !important; color: var(--muted); }
 #ed .th-char + .th-dida { margin-top: 0 !important; text-align: center; margin-left: 0 !important; }
 
+/* ================================================================ bande dessinée */
+.page[data-mode="bd"] #ed { font-family: var(--mono); font-size: calc(var(--ed-size) * .86); line-height: 1.35; max-width: 66ch; margin: 0 auto; }
+.page[data-mode="bd"] #ed p { margin: 0; text-indent: 0; min-height: 1.35em; position: relative; }
+#ed .bd-page, #ed .bd-panel, #ed .bd-desc, #ed .bd-note, #ed .bd-head { clear: both; }
+#ed .bd-page { font-weight: 700; text-transform: uppercase; margin: 2.2em 0 .6em !important; padding-top: .9em; border-top: 2px dashed rgba(var(--accent-rgb), .45); }
+#ed > .bd-page:first-child, #ed > .bd-head:first-child { margin-top: 0 !important; }
+#ed .bd-page::before { content: attr(data-label); text-decoration: underline; text-underline-offset: 3px; margin-right: 1.2ch; color: var(--accent); }
+#ed .bd-page::after { content: attr(data-side); position: absolute; right: 0; top: .9em; font-size: .78em; font-weight: 400; text-transform: none; color: var(--muted); }
+#ed .bd-page[data-warn]::after { content: "⚠ " attr(data-warn) "  ·  " attr(data-side); color: #e0913b; }
+#ed .bd-panel { font-weight: 700; text-transform: uppercase; margin: 1.3em 0 .25em !important; font-size: .95em; }
+#ed .bd-panel::before { content: attr(data-label); margin-right: 1.2ch; }
+#ed .bd-panel[data-warn]::after { content: "⚠ " attr(data-warn); margin-left: 1.5ch; font-weight: 400; text-transform: none; font-size: .85em; color: #e0913b; }
+#ed .bd-desc { margin-bottom: .5em !important; }
+#ed .bd-char { float: left; clear: left; width: 19ch; padding-left: 4ch; padding-right: 1ch; box-sizing: border-box; text-transform: uppercase; font-weight: 700; }
+#ed .bd-char::after { content: ":"; }
+#ed .bd-char[data-kind="cap"], #ed .bd-char[data-kind="sfx"] { color: var(--muted); }
+#ed .bd-dial { margin: 0 0 .45em 19ch !important; }
+#ed .bd-dial::before { content: attr(data-n); position: absolute; left: -19ch; width: 3ch; text-align: right; color: var(--muted); font-weight: 400; }
+#ed .bd-dial[data-kind="sfx"] { font-weight: 700; letter-spacing: .04em; }
+#ed .bd-dial[data-kind="cap"] { font-style: italic; }
+#ed .bd-dial[data-warn]::after { content: " ⚠ " attr(data-warn); font-size: .8em; font-style: normal; color: #e0913b; }
+#ed .bd-note { font-family: var(--font); font-size: .85em; font-style: italic; background: rgba(120, 170, 230, .13); border-left: 3px solid rgba(120, 170, 230, .7); padding: 4px 8px; border-radius: 4px; margin: .5em 0 !important; }
+#ed .bd-head { font-weight: 700; text-transform: uppercase; letter-spacing: .06em; margin: 1.4em 0 .5em !important; }
+@media (max-width: 700px) {
+  #ed .bd-char { width: 13ch; padding-left: 3ch; } #ed .bd-dial { margin-left: 13ch !important; } #ed .bd-dial::before { left: -13ch; }
+}
+
 /* ================================================================ autocomplétion */
 .ac-pop { position: fixed; z-index: 90; min-width: 220px; max-width: 380px; padding: 4px; border-radius: 10px; background: var(--glass-strong); border: 1px solid var(--glass-border); box-shadow: 0 12px 30px rgba(0, 0, 0, .35); font-family: var(--mono); font-size: 13.5px; }
 .ac-item { padding: 5px 9px; border-radius: 7px; cursor: pointer; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

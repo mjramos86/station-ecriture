@@ -119,7 +119,7 @@
 
   NS.fountain = {
     parse,
-    toHTML(text, modeId) { return parse(text, modeId).html; },
+    toHTML(text, modeId) { return modeId === 'bd' ? NS.comics.parse(text).html : parse(text, modeId).html; },
     fromBlocks,
     inlineOut,
   };

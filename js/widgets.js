@@ -158,6 +158,22 @@
       }
       const text = ed.ed.innerText;
       const chars = text.replace(/\n/g, '').length;
+      if (ed.mode.id === 'bd') {
+        view.append(h('div.st-grid', null, cell('planches', s.est.pages + (s.est.target ? ' / ' + s.est.target : '')), cell('cases', s.est.panels), cell('bulles', s.est.balloons)));
+        const a = NS.comics.analyse(ed.blocks(), NS.comics.langOf(ed.project));
+        const avg = (x, y) => y ? (x / y).toFixed(1).replace('.', ',') : '–';
+        view.append(h('div.w-note', null, `${NS.fmtNum(s.words)} mots · ${avg(a.panels, a.pages.length)} cases/planche · ${avg(a.words, a.balloons)} mots/bulle`));
+        if (s.est.target) view.append(h('div.st-bar', null, h('div.st-fill', { style: { width: Math.min(100, s.est.pages / s.est.target * 100) + '%' } })));
+        const heavy = a.pages.filter(pg => pg.words > 210).map(pg => pg.start);
+        if (heavy.length) view.append(h('div.w-note', null, `⚠ Planche${heavy.length > 1 ? 's' : ''} très bavarde${heavy.length > 1 ? 's' : ''} (+210 mots) : ${heavy.join(', ')}`));
+        const cast = ed.castStats(ed.blocks());
+        if (cast.length) {
+          const max = Math.max(...cast.map(c => c[1].words), 1);
+          view.append(h('div.cast', null, cast.slice(0, 12).map(([name, v]) => h('div.cast-row', { title: `${v.lines} prises de parole, ${v.words} mots` },
+            h('span', null, name), h('span.cast-bar', null, h('i', { style: { width: (v.words / max * 100) + '%' } })), h('span.muted', null, v.words)))));
+        }
+        return;
+      }
       view.append(h('div.st-grid', null, cell('mots', NS.fmtNum(s.words)), cell('signes', NS.fmtNum(chars)), cell(ed.mode.id === 'theatre' ? 'durée' : 'pages', ed.mode.id === 'theatre' ? Math.round(s.est.minutes) + ' min' : s.est.pages != null ? (s.est.pages < 10 ? s.est.pages.toFixed(1).replace('.', ',') : Math.round(s.est.pages)) : '–')));
       view.append(h('div.w-note', null, s.est.label + (s.sel ? ` · sélection : ${NS.fmtNum(s.sel)} mots` : '')));
       if (ed.mode.id === 'scenario' || ed.mode.id === 'theatre') {

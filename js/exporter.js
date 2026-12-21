@@ -68,12 +68,15 @@
   .graph-node{margin:1em 0;padding:.5em 0;border-top:1px solid #ccc} .graph-node .sp{font-weight:700;text-transform:uppercase}
   .graph-node ul{margin:.3em 0 0 1em;padding:0;list-style:"→ "} .graph-node small{color:#666}
   @page{size:letter;margin:1in} @page{@bottom-center{content:counter(page)}}
-  @media print{.ms{padding:0}}`;
+  @media print{.ms{padding:0}}` + NS.comics.EXPORT_CSS;
 
   function buildHTMLBody(p, opts) {
     const mode = p.mode;
     const parts = [];
-    if (opts.titlePage) {
+    if (opts.titlePage && mode === 'bd') {
+      const tw = NS.comics.titleWords(p);
+      parts.push(`<div class="title-page"><h1>${esc(p.title)}</h1>${p.meta.author ? `<div class="by">${tw.by} ${esc(p.meta.author)}</div>` : ''}${p.meta.bdFormat ? `<div class="sub">${esc(p.meta.bdFormat)}</div>` : ''}<div class="sub">${new Date().toLocaleDateString(tw.locale, { day: 'numeric', month: 'long', year: 'numeric' })}</div>${p.meta.contact ? `<div class="contact">${esc(p.meta.contact)}</div>` : ''}</div>`);
+    } else if (opts.titlePage) {
       parts.push(`<div class="title-page"><h1>${esc(p.title)}</h1>${p.meta.author ? `<div class="by">${mode === 'scenario' ? 'Écrit par<br><br>' : ''}${esc(p.meta.author)}</div>` : ''}${p.meta.contact ? `<div class="contact">${esc(p.meta.contact)}</div>` : ''}</div>`);
     }
     let first = true;
@@ -86,10 +89,10 @@
       if (sec.kind === 'graph') {
         const g = sec.graph || { nodes: [] };
         parts.push(g.nodes.map((n, i) => `<div class="graph-node"><b>[${i + 1}] ${esc(n.title || '')}</b>${n.id === g.start ? ' <small>(départ)</small>' : ''}<p>${n.speaker ? `<span class="sp">${esc(n.speaker)}</span> — ` : ''}${esc(n.text)}</p><ul>${n.choices.map(c => { const t = g.nodes.findIndex(x => x.id === c.target); return `<li>${esc(c.text || '(continuer)')}${c.cond ? ` <small>[si ${esc(c.cond)}]</small>` : ''} ⇒ ${t >= 0 ? '[' + (t + 1) + ']' : '—'}</li>`; }).join('')}</ul></div>`).join(''));
-      } else parts.push(cleanHTML(sec.html));
+      } else parts.push(cleanHTML(mode === 'bd' ? NS.comics.decorateHTML(sec.html, p) : sec.html));
       first = false;
     });
-    const cls = ['ms', mode === 'interactif' ? 'roman' : mode, opts.indent ? 'indent' : '', opts.sceneNumbers ? 'numbered' : ''].filter(Boolean).join(' ');
+    const cls = ['ms', mode === 'interactif' ? 'roman' : mode, opts.indent ? 'indent' : '', opts.sceneNumbers ? 'numbered' : '', mode === 'bd' && opts.bdPageBreaks ? 'pp' : ''].filter(Boolean).join(' ');
     return `<div class="${cls}">${parts.join('\n')}</div>`;
   }
   function fullHTML(p, opts) {
@@ -140,11 +143,14 @@
   function toText(p, opts, md) {
     if (p.mode === 'scenario' && !md) return toFountain(p, opts);
     const parts = [];
-    if (opts.titlePage) parts.push(md ? `# ${p.title}\n\n${p.meta.author ? '*' + p.meta.author + '*\n' : ''}` : `${p.title.toUpperCase()}\n${p.meta.author || ''}\n\n`);
+    const tw = p.mode === 'bd' && NS.comics.titleWords(p);
+    if (opts.titlePage && p.mode === 'bd' && !md) parts.push(`${p.title.toUpperCase()}\n${p.meta.author ? tw.by + ' ' + p.meta.author + '\n' : ''}${p.meta.bdFormat ? p.meta.bdFormat + '\n' : ''}${opts.lettering ? tw.lettering + '\n' : ''}${new Date().toLocaleDateString(tw.locale)}\n\n`);
+    else if (opts.titlePage) parts.push(md ? `# ${p.title}\n\n${p.meta.author ? '*' + p.meta.author + '*\n' : ''}` : `${p.title.toUpperCase()}\n${p.meta.author || ''}\n\n`);
     compile(p, opts).forEach(sec => {
       if (sec.kind === 'folder') { if (opts.folderTitles) parts.push(md ? `${'#'.repeat(Math.min(3, sec.depth + 1))} ${sec.title}\n` : `\n${sec.title.toUpperCase()}\n`); return; }
       if (opts.docTitles) parts.push(md ? `### ${sec.title}\n` : `${sec.title}\n`);
       if (sec.kind === 'graph') parts.push(NS.graph.toScript(sec.graph || { nodes: [] }));
+      else if (p.mode === 'bd') parts.push(NS.comics.toText(sec.html, p, { md, lettering: opts.lettering }) + '\n');
       else parts.push(blocksTo(sec.html, p.mode, md) + '\n');
     });
     return parts.join('\n').replace(/\n{3,}/g, '\n\n');
@@ -187,14 +193,15 @@
     { id: 'html', label: 'Page web (.html)', icon: '🌐', modes: null },
     { id: 'doc', label: 'Word (.doc)', icon: '📝', modes: null, hint: 'Document lisible par Word, LibreOffice et Google Docs.' },
     { id: 'fountain', label: 'Fountain (.fountain)', icon: '⛲', modes: ['scenario'], hint: 'Format texte standard : Final Draft, Highland, WriterSolo, Fade In…' },
-    { id: 'md', label: 'Markdown (.md)', icon: 'Ⓜ', modes: ['roman', 'theatre', 'interactif'] },
-    { id: 'txt', label: 'Texte brut (.txt)', icon: '📄', modes: ['roman', 'theatre', 'interactif'] },
+    { id: 'lettering', label: 'Script de lettrage (.txt)', icon: '💬', modes: ['bd'], hint: 'Pour le lettreur : planches, cases et bulles numérotées, sans les descriptions.' },
+    { id: 'md', label: 'Markdown (.md)', icon: 'Ⓜ', modes: ['roman', 'theatre', 'interactif', 'bd'] },
+    { id: 'txt', label: 'Texte brut (.txt)', icon: '📄', modes: ['roman', 'theatre', 'interactif', 'bd'] },
     { id: 'json', label: 'Sauvegarde complète (.json)', icon: '💾', modes: null, hint: 'Tout le projet (fiches, instantanés compris), réimportable ici.' },
   ];
   function dialog(p, onlyDoc) {
     NS.app.flush();
     const mode = p.mode;
-    const o = { format: mode === 'scenario' ? 'pdf' : 'doc', scope: onlyDoc ? 'doc' : 'all', titlePage: mode === 'scenario', folderTitles: mode === 'roman', docTitles: false, pageBreaks: mode === 'scenario' ? false : mode !== 'roman', indent: NS.settings.data.editor.indent, sceneNumbers: mode === 'scenario' && NS.settings.data.editor.sceneNumbers };
+    const o = { format: mode === 'scenario' || mode === 'bd' ? 'pdf' : 'doc', scope: onlyDoc ? 'doc' : 'all', titlePage: mode === 'scenario' || mode === 'bd', bdPageBreaks: false, folderTitles: mode === 'roman', docTitles: false, pageBreaks: mode === 'scenario' ? false : mode !== 'roman', indent: NS.settings.data.editor.indent, sceneNumbers: mode === 'scenario' && NS.settings.data.editor.sceneNumbers };
     const fmts = FORMATS.filter(f => !f.modes || f.modes.includes(mode));
     const fmtBox = h('div.fmt-grid');
     const hint = h('p.muted.small');
@@ -209,7 +216,7 @@
     const opts = h('div.exp-opts', null,
       h('label.w-check', null, h('select.text', { onchange: (e) => { o.scope = e.target.value; } }, h('option', { value: 'all', selected: o.scope === 'all' }, 'Tout le projet'), h('option', { value: 'doc', selected: o.scope === 'doc' }, 'Document courant seulement'))),
       chk('titlePage', 'Page de titre'), chk('folderTitles', 'Titres des dossiers (chapitres, actes…)'), chk('docTitles', 'Titres des documents'), chk('pageBreaks', 'Saut de page entre documents'),
-      mode === 'roman' ? chk('indent', 'Retrait de première ligne') : null, mode === 'scenario' ? chk('sceneNumbers', 'Numéros de scène') : null);
+      mode === 'roman' ? chk('indent', 'Retrait de première ligne') : null, mode === 'scenario' ? chk('sceneNumbers', 'Numéros de scène') : null, mode === 'bd' ? chk('bdPageBreaks', 'Chaque planche sur une nouvelle page') : null);
     drawFmts();
     NS.modal({ title: 'Exporter', wide: true, body: [fmtBox, hint, opts], actions: [{ label: 'Annuler' }, { label: 'Exporter', primary: true, run: () => run(p, o) }] });
   }
@@ -223,6 +230,7 @@
       case 'fountain': NS.download(name + '.fountain', toFountain(p, opts)); break;
       case 'md': NS.download(name + '.md', toText(p, opts, true), 'text/markdown;charset=utf-8'); break;
       case 'txt': NS.download(name + '.txt', toText(p, opts, false)); break;
+      case 'lettering': NS.download(name + '-lettrage.txt', toText(p, Object.assign({}, opts, { lettering: true }), false)); break;
       case 'json': backup(p); break;
     }
   }
@@ -242,12 +250,14 @@
     }
     const isFountain = /\.(fountain|spmd)$/i.test(file.name);
     const p = intoProject;
-    if (!p || (isFountain && p.mode !== 'scenario')) {
+    const isComic = !isFountain && /\.(txt|md)$/i.test(file.name) && NS.comics.looksLikeScript(text);
+    if (!p || (isFountain && p.mode !== 'scenario') || (isComic && p.mode !== 'bd')) {
       // nouveau projet
-      const mode = isFountain ? 'scenario' : 'roman';
+      const mode = isFountain ? 'scenario' : isComic ? 'bd' : 'roman';
       const np = NS.projects.create(mode, name);
       const doc = np.items[NS.projects.flatDocs(np)[0]];
       if (mode === 'scenario') { const r = NS.fountain.parse(text, 'scenario'); doc.content = r.html; doc.title = name; if (r.meta.title) np.title = r.meta.title.replace(/[_*]/g, ''); if (r.meta.author || r.meta.authors) np.meta.author = r.meta.author || r.meta.authors; if (r.meta.contact) np.meta.contact = r.meta.contact; np.bible = []; }
+      else if (mode === 'bd') { const r = NS.comics.parse(text); doc.content = r.html; doc.title = name; np.bible = []; if (r.meta.title) np.title = r.meta.title.replace(/[:\s]+$/, ''); }
       else doc.content = textToHTML(text, file.name);
       NS.projects.refreshWords(np);
       await NS.projects.persist(np);
@@ -256,7 +266,7 @@
     // nouveau document dans le projet courant
     const id = NS.projects.add(p, { type: 'doc', kind: 'text', title: name }, null);
     const doc = p.items[id];
-    doc.content = p.mode === 'scenario' || p.mode === 'theatre' ? NS.fountain.parse(text, p.mode).html : textToHTML(text, file.name);
+    doc.content = p.mode === 'bd' ? NS.comics.parse(text).html : p.mode === 'scenario' || p.mode === 'theatre' ? NS.fountain.parse(text, p.mode).html : textToHTML(text, file.name);
     doc.words = NS.projects.docWords(doc);
     return { docId: id };
   }

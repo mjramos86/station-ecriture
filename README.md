@@ -2,19 +2,20 @@
 
 Un atelier d’écriture complet qui tourne entièrement dans le navigateur. Pas d’étape de build, pas de compte, rien n’est envoyé sur un serveur (sauf, si vous le voulez, dans votre propre Google Drive).
 
-Quatre modes, chacun avec ses outils :
+Cinq modes, chacun avec ses outils :
 
 | Mode | Ce qu’il apporte |
 | --- | --- |
 | 📖 **Roman** | Classeur Parties / Chapitres / Scènes, mise en forme complète (styles de paragraphe, polices, tailles, couleurs, surlignage, alignements, listes, citations, liens, ruptures de scène ⁂, exposant / indice), retrait de première ligne, texte justifié, tableau de liège des chapitres. |
 | 🎬 **Scénario** (cinéma / télé) | Format standard en Courier : en-tête de scène, action, personnage, parenthèse, dialogue, transition, plan, centré, note. **Entrée** et **Tab** enchaînent les éléments comme dans les logiciels pros, **Ctrl+1…9** choisit l’élément. Une ligne qui commence par `INT.` / `EXT.` devient un en-tête de scène. Autocomplétion des personnages, des lieux, des moments de la journée et des transitions. Scènes numérotées, durée estimée (1 page ≈ 1 minute), page de titre, import et export **Fountain**. |
 | 🎭 **Théâtre** | Actes, scènes, personnages en scène, didascalies, personnage, réplique, vers. « Acte II » ou « Scène 3 » en début de ligne crée l’élément. Décompte des répliques et des mots par personnage, durée de jeu estimée. |
+| 💥 **Bande dessinée** (script de comics) | Planches, cases, descriptions pour le dessin, « qui parle » et bulles. **Numérotation automatique** : planches (doubles pages comprises, avec page de gauche / droite), cases par planche, bulles par planche (elles repartent à 1, comme l’attendent les lettreurs). Libellés en français (PLANCHE 1 · CASE 2) ou en anglais (PAGE ONE · PANEL TWO). Récitatifs, onomatopées (SFX), hors-champ (HC / OP), pensées, chuchotements… proposés automatiquement. Avertissements : bulle de plus de 25 mots, case de plus de 4 bulles ou 50 mots, planche de plus de 7 cases. Notes pour le dessin et le lettrage, objectif en planches, statistiques (cases par planche, mots par bulle, mots par personnage). Coller ou importer un script en texte (PAGE ONE / PANEL 1 / 1. TOM: …) le met en forme. Export du script complet et d’un **script de lettrage**. |
 | 🌳 **Dialogues interactifs** | Graphe de nœuds (réplique + choix) qu’on déplace et qu’on zoome, liens tirés à la souris, conditions et effets sur des variables (`courage >= 2 && !trahi`, `argent -= 5; trahi = vrai`, `{argent}` dans le texte), vérification (impasses, nœuds inaccessibles, variables inconnues), **mode test** jouable, export **JSON**, **Ink**, **Yarn Spinner** et texte lisible. |
 
 ## Navigation
 
 - **Plan** : le classeur, avec glisser-déposer, statuts (idée, premier jet, révision, terminé), compteurs de mots, menu contextuel, dupliquer. Un clic sur un dossier ouvre le **tableau de liège** (une fiche par scène, synopsis modifiable, réordonnable).
-- **Scènes / Titres / Nœuds** : le plan du document ouvert (en-têtes de scène, actes et scènes, titres de chapitre, nœuds du graphe), avec filtre. On y saute d’un clic et on y monte ou descend des scènes entières. Les annotations y sont listées aussi.
+- **Scènes / Titres / Planches / Nœuds** : le plan du document ouvert (en-têtes de scène, actes et scènes, titres de chapitre, nœuds du graphe), avec filtre. On y saute d’un clic et on y monte ou descend des scènes entières. Les annotations y sont listées aussi.
 - **Fiches** : personnages, lieux, objets, recherches. Les noms des personnages alimentent l’autocomplétion, et la fiche indique dans quels documents ils apparaissent.
 - **Infos** : synopsis, notes et statut du document, **instantanés** (copies figées à restaurer), titre du projet, auteur·e, logline, objectif en mots et échéance (avec le rythme quotidien nécessaire).
 - **Ctrl+K** : palette « Aller à… » qui cherche dans les documents, les scènes, les fiches et toutes les actions.
@@ -36,7 +37,7 @@ Quatre modes, chacun avec ses outils :
 
 ## Exports et imports
 
-PDF (via l’impression, mise en page manuscrit ou scénario), page web, Word (.doc), Fountain, Markdown, texte brut, et **sauvegarde complète .json**, réimportable. L’import accepte une sauvegarde .json, un fichier .fountain (qui devient un projet scénario), ou un fichier .txt / .md / .html (qui devient un document).
+PDF (via l’impression, mise en page manuscrit ou scénario), page web, Word (.doc), Fountain, Markdown, texte brut, script de lettrage (BD), et **sauvegarde complète .json**, réimportable. L’import accepte une sauvegarde .json, un fichier .fountain (qui devient un projet scénario), un script de BD en .txt (reconnu à ses « PAGE ONE » / « PANEL 1 », il devient un projet BD), ou un fichier .txt / .md / .html (qui devient un document).
 
 ## Google Drive
 
@@ -80,8 +81,9 @@ GitHub Pages : **Settings → Pages → Deploy from a branch**, branche par déf
 
 | Fichier | Rôle |
 | --- | --- |
-| `js/modes.js` | Définition des quatre modes : éléments, enchaînements Entrée / Tab, détection automatique, plan, modèles de départ. |
+| `js/modes.js` | Définition des modes : éléments, enchaînements Entrée / Tab, détection automatique, plan, modèles de départ. |
 | `js/editor.js` | Éditeur riche (contenteditable) : barre d’outils, clavier, autocomplétion, typographie, collage nettoyé, annotations, estimations. |
+| `js/comics.js` | Bande dessinée : mode, numérotation des planches / cases / bulles, avertissements, lecture de scripts en texte, script de lettrage. |
 | `js/graph.js` | Dialogues interactifs : mini-langage de conditions et d’effets, graphe, inspecteur, mode test, exports Ink / Yarn / JSON. |
 | `js/projects.js` | Modèle de données (classeur, fiches, instantanés) et persistance IndexedDB. |
 | `js/nav.js` | Panneau Plan / Scènes / Fiches / Infos et tableau de liège. |
@@ -91,4 +93,4 @@ GitHub Pages : **Settings → Pages → Deploy from a branch**, branche par déf
 | `js/widgets.js`, `js/music.js`, `js/audio.js` | Widgets, lecteur de musique et ambiances (inspirés de *solitaire n’ chill*). |
 | `js/app.js`, `js/settings.js`, `js/util.js` | Application, préférences et statistiques, utilitaires. |
 
-Tests : `node tests/logic.test.js` (sans dépendance) `node tests/app.test.js` et `node tests/drive.test.js` (de bout en bout dans Chromium avec un faux Google, nécessitent `npm i playwright`).
+Tests : `node tests/logic.test.js` (sans dépendance) `node tests/app.test.js`, `node tests/comics.test.js` et `node tests/drive.test.js` (de bout en bout dans Chromium avec un faux Google, nécessitent `npm i playwright`).
